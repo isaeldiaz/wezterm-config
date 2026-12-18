@@ -113,7 +113,7 @@ function BackDrops:initial_options(focus_on)
    assert(type(focus_on) == 'boolean', 'BackDrops:initial_options - Expected a boolean')
 
    self.focus_on = focus_on
-   if focus_on then
+   if focus_on or #self.images == 0 then
       return self:_create_focus_opts()
    end
 
@@ -125,30 +125,9 @@ end
 ---@param window any WezTerm Window see: https://wezfurlong.org/wezterm/config/lua/window/index.html
 ---@param background_opts table background option
 function BackDrops:_set_opt(window, background_opts)
-   window:set_config_overrides({
-      background = background_opts,
-      enable_tab_bar = window:effective_config().enable_tab_bar,
-   })
-end
-
----Override the current window options for background with focus color
----@private
----@param window any WezTerm Window see: https://wezfurlong.org/wezterm/config/lua/window/index.html
-function BackDrops:_set_focus_opt(window)
-   local opts = {
-      background = {
-         {
-            source = { Color = self.focus_color },
-            height = '120%',
-            width = '120%',
-            vertical_offset = '-10%',
-            horizontal_offset = '-10%',
-            opacity = 1,
-         },
-      },
-      enable_tab_bar = window:effective_config().enable_tab_bar,
-   }
-   window:set_config_overrides(opts)
+   local overrides = window:get_config_overrides() or {}
+   overrides.background = background_opts
+   window:set_config_overrides(overrides)
 end
 
 ---Convert the `files` array to a table of `InputSelector` choices
@@ -168,62 +147,30 @@ end
 ---Pass in `Window` object to override the current window options
 ---@param window any? WezTerm `Window` see: https://wezfurlong.org/wezterm/config/lua/window/index.html
 function BackDrops:random(window)
-   self.current_idx = math.random(#self.images)
+   if #self.images > 0 then
+      self:set_img(window, math.random(#self.images))
+   end
+end
 
-   if window ~= nil then
+function BackDrops:cycle(window, delta)
+   if #self.images > 0 then
+      self:set_img(window, (self.current_idx - 1 + delta) % #self.images + 1)
+   end
+end
+
+function BackDrops:set_img(window, idx)
+   if not self.images[idx] then
+      return
+   end
+   self.current_idx = idx
+   self.focus_on = false
+   if window then
       self:_set_opt(window, self:_create_opts())
    end
 end
 
----Cycle the loaded `files` and select the next background
----@param window any WezTerm `Window` see: https://wezfurlong.org/wezterm/config/lua/window/index.html
-function BackDrops:cycle_forward(window)
-   if self.current_idx == #self.images then
-      self.current_idx = 1
-   else
-      self.current_idx = self.current_idx + 1
-   end
-   self:_set_opt(window, self:_create_opts())
-end
-
----Cycle the loaded `files` and select the previous background
----@param window any WezTerm `Window` see: https://wezfurlong.org/wezterm/config/lua/window/index.html
-function BackDrops:cycle_back(window)
-   if self.current_idx == 1 then
-      self.current_idx = #self.images
-   else
-      self.current_idx = self.current_idx - 1
-   end
-   self:_set_opt(window, self:_create_opts())
-end
-
----Set a specific background from the `files` array
----@param window any WezTerm `Window` see: https://wezfurlong.org/wezterm/config/lua/window/index.html
----@param idx number index of the `files` array
-function BackDrops:set_img(window, idx)
-   if idx > #self.images or idx < 0 then
-      wezterm.log_error('Index out of range')
-      return
-   end
-
-   self.current_idx = idx
-   self:_set_opt(window, self:_create_opts())
-end
-
----Toggle the focus mode
----@param window any WezTerm `Window` see: https://wezfurlong.org/wezterm/config/lua/window/index.html
 function BackDrops:toggle_focus(window)
-   local background_opts
-
-   if self.focus_on then
-      background_opts = self:_create_opts()
-      self.focus_on = false
-   else
-      background_opts = self:_create_focus_opts()
-      self.focus_on = true
-   end
-
-   self:_set_opt(window, background_opts)
+   self:_set_opt(window, self:initial_options(not self.focus_on))
 end
 
 return BackDrops:init()

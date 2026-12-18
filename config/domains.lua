@@ -12,17 +12,13 @@ local options = {
 }
 
 if platform.is_win then
-   -- Load local domain overrides (not tracked in git, see config/domains_local.lua)
-   local ok, local_domains = pcall(require, 'config.domains_local')
-   if ok then
-      if local_domains.ssh_domains then
-         options.ssh_domains = local_domains.ssh_domains
-      end
-      if local_domains.wsl_domains then
-         options.wsl_domains = local_domains.wsl_domains
-      end
-      if local_domains.unix_domains then
-         options.unix_domains = local_domains.unix_domains
+   local path = require('wezterm').config_dir .. '/config/domains_local.lua'
+   local file = io.open(path, 'r')
+   if file then
+      file:close()
+      local overrides = require('config.domains_local')
+      for key in pairs(options) do
+         options[key] = overrides[key] or {}
       end
    end
 end

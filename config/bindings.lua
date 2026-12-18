@@ -144,44 +144,6 @@ local keys = {
    { key = 'o',          mods = 'LEADER|SHIFT', action = act.RotatePanes('CounterClockwise') },
    { key = 's',          mods = 'LEADER',       action = act.PaneSelect({ mode = 'SwapWithActive' }) },
 
-   -- panes: resize (mirrors tmux resize) - activates key table
-   {
-      key = 'h',
-      mods = 'LEADER',
-      action = act.ActivateKeyTable({
-         name = 'resize_pane',
-         one_shot = false,
-         timeout_milliseconds = 1000,
-      }),
-   },
-   {
-      key = 'j',
-      mods = 'LEADER',
-      action = act.ActivateKeyTable({
-         name = 'resize_pane',
-         one_shot = false,
-         timeout_milliseconds = 1000,
-      }),
-   },
-   {
-      key = 'k',
-      mods = 'LEADER',
-      action = act.ActivateKeyTable({
-         name = 'resize_pane',
-         one_shot = false,
-         timeout_milliseconds = 1000,
-      }),
-   },
-   {
-      key = 'l',
-      mods = 'LEADER',
-      action = act.ActivateKeyTable({
-         name = 'resize_pane',
-         one_shot = false,
-         timeout_milliseconds = 1000,
-      }),
-   },
-
    -- workspaces (mirrors tmux sessions; F5 lists the existing ones)
    {
       key = 'w',
@@ -251,14 +213,14 @@ local keys = {
       key = [[,]],
       mods = 'LEADER',
       action = wezterm.action_callback(function(window, _pane)
-         backdrops:cycle_back(window)
+         backdrops:cycle(window, -1)
       end),
    },
    {
       key = [[.]],
       mods = 'LEADER',
       action = wezterm.action_callback(function(window, _pane)
-         backdrops:cycle_forward(window)
+         backdrops:cycle(window, 1)
       end),
    },
    {
@@ -279,6 +241,18 @@ local keys = {
       }),
    },
 }
+
+for _, key in ipairs({ 'h', 'j', 'k', 'l' }) do
+   table.insert(keys, {
+      key = key,
+      mods = 'LEADER',
+      action = act.ActivateKeyTable({
+         name = 'resize_pane',
+         one_shot = false,
+         timeout_milliseconds = 1000,
+      }),
+   })
+end
 
 -- tabs: jump straight to one by index (mirrors tmux prefix+<n>). Generated rather
 -- than spelled out; LEADER-0 goes to the last tab regardless of how many there are.

@@ -24,8 +24,24 @@ if platform.is_win then
    -- Pin Windows shells to the local domain; otherwise they spawn in the
    -- current pane's domain (e.g. a Linux mux server) and drop the connection.
    local LOCAL = { DomainName = 'local' }
-   options.launch_menu = {
-      { label = 'PowerShell Core', args = { 'powershell', '-NoLogo' }, domain = LOCAL },
+   local domains = require('config.domains')
+   for _, d in ipairs(domains.wsl_domains) do
+      local name = d.name:gsub('^[Ww][Ss][Ll]:', '')
+      table.insert(options.launch_menu, {
+         label = nf.md_ubuntu .. '  ' .. name .. ' (WSL)',
+         domain = { DomainName = d.name },
+      })
+   end
+   for _, d in ipairs(domains.ssh_domains) do
+      local icon = (d.multiplexing == 'WezTerm') and nf.dev_arduino or nf.fa_microchip
+      table.insert(options.launch_menu, {
+         label = icon .. '  ' .. d.name .. ' (' .. d.remote_address .. ')',
+         domain = { DomainName = d.name },
+      })
+   end
+
+   local shells = {
+      { label = 'PowerShell Core', args = { 'pwsh', '-NoLogo' }, domain = LOCAL },
       { label = 'PowerShell Desktop', args = { 'powershell' }, domain = LOCAL },
       { label = 'Command Prompt', args = { 'cmd' }, domain = LOCAL },
       { label = 'Nushell', args = { 'nu' }, domain = LOCAL },
@@ -43,27 +59,8 @@ if platform.is_win then
       },
    }
 
-   -- Prepend configured domains so they appear in the numbered slots at the top
-   local ok, local_domains = pcall(require, 'config.domains_local')
-   if ok and local_domains then
-      local domain_entries = {}
-      for _, d in ipairs(local_domains.wsl_domains or {}) do
-         local name = d.name:gsub('^[Ww][Ss][Ll]:', '')
-         table.insert(domain_entries, {
-            label = nf.md_ubuntu .. '  ' .. name .. ' (WSL)',
-            domain = { DomainName = d.name },
-         })
-      end
-      for _, d in ipairs(local_domains.ssh_domains or {}) do
-         local icon = (d.multiplexing == 'WezTerm') and nf.dev_arduino or nf.fa_microchip
-         table.insert(domain_entries, {
-            label = icon .. '  ' .. d.name .. ' (' .. d.remote_address .. ')',
-            domain = { DomainName = d.name },
-         })
-      end
-      for i = #domain_entries, 1, -1 do
-         table.insert(options.launch_menu, 1, domain_entries[i])
-      end
+   for _, shell in ipairs(shells) do
+      table.insert(options.launch_menu, shell)
    end
 elseif platform.is_mac then
    local zsh =
