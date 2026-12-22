@@ -448,16 +448,18 @@ M.setup = function(opts)
          end
       end
 
-      -- For plain SSH domains (multiplexing='None'), foreground_process_name
-      -- returns the local ssh client, not the remote process — use unseen output
-      -- as a proxy. Same fallback when the mux doesn't populate the field.
-      local has_running_proc
-      if proc == '' or proc == 'ssh' then
-         has_running_proc = tab.active_pane.has_unseen_output
-      else
-         has_running_proc = not SHELL_NAMES[proc:lower()]
+      -- An agent (Claude/Codex) in any pane of the tab is waiting for input:
+      -- its hooks set the `agent_state` user var (dotfiles: claude/hooks/agent-state.sh).
+      -- `panes` holds the active tab's panes, so look this tab's up via the mux.
+      local waiting = false
+      local mux_tab = wezterm.mux.get_tab(tab.tab_id)
+      for _, p in ipairs(mux_tab and mux_tab:panes() or {}) do
+         if p:get_user_vars().agent_state == 'waiting' then
+            waiting = true
+            break
+         end
       end
-      local show_indicator = not tab.is_active and not parked and has_running_proc
+      local show_indicator = waiting and not tab.is_active
 
       local cells = {
          { Background = { Color = edge } },
